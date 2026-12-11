@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="APRENORA">
+<meta name="theme-color" content="#55654A">
+<title>APRENORA · Panel</title>
+<style>
+:root{--crema:#F7F2E8;--papel:#FCFAF5;--salvia:#7E8F6E;--bosque:#55654A;--terra:#B86F4E;--texto:#2E352B;--linea:rgba(46,53,43,.12);--suave:rgba(46,53,43,.6)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;background:var(--crema);color:var(--texto);padding:env(safe-area-inset-top) 0 40px}
+header{background:var(--bosque);color:var(--papel);padding:18px 18px 16px;position:sticky;top:0;z-index:5}
+header h1{font:600 19px/1 Georgia,serif;letter-spacing:.02em} header small{opacity:.75;font-size:12px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:var(--papel);border-bottom:1px solid var(--linea);position:sticky;top:58px;z-index:4}
+nav button{border:0;background:none;padding:8px 12px;border-radius:999px;font:600 13px/1 inherit;color:var(--suave);white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--bosque);color:var(--papel)}
+main{max-width:860px;margin:0 auto;padding:14px}
+section{display:none} section.on{display:block}
+h2{font:600 18px/1.2 Georgia,serif;margin:18px 0 10px}
+.card{background:var(--papel);border:1px solid var(--linea);border-radius:14px;padding:14px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi b{display:block;font:600 26px/1.1 Georgia,serif} .kpi span{font-size:12px;color:var(--suave)}
+.na{color:var(--suave);font-style:italic;font-size:13px}
+.aviso{border-left:4px solid var(--salvia)} .aviso.error{border-color:#B44}.aviso.ganador{border-color:var(--terra)}.aviso.banco,.aviso.manual{border-color:#C9A227}
+.post .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.chip{display:inline-block;font:600 11px/1 inherit;padding:5px 8px;border-radius:999px;background:var(--crema);color:var(--bosque);margin-right:4px}
+.estado-publicado,.estado-borrador_enviado{background:#E3EBDB}.estado-error{background:#F3D9D3;color:#8A2E1E}
+.post p.portada{font:600 16px/1.3 Georgia,serif;margin:6px 0}
+textarea{width:100%;min-height:90px;border:1px solid var(--linea);border-radius:10px;padding:8px;font:13px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Arial,sans-serif;background:#fff;color:var(--texto)}
+.btn{border:0;background:var(--terra);color:#fff;font:600 13px/1 inherit;padding:10px 14px;border-radius:10px;cursor:pointer;margin-top:6px}
+.embudo .paso{display:flex;align-items:center;gap:10px;margin:6px 0}
+.embudo .bar{height:30px;background:var(--salvia);border-radius:8px;min-width:4px}
+.embudo .paso:nth-child(n+3) .bar{background:var(--bosque)} .embudo .paso:nth-child(n+5) .bar{background:var(--terra)}
+.embudo .lbl{font-size:13px;min-width:150px} .embudo b{font:600 18px/1 Georgia,serif}
+table{width:100%;border-collapse:collapse;font-size:13px} th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--linea);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--suave)} .tw{overflow-x:auto}
+.conf{font-size:11px;padding:3px 6px;border-radius:6px;background:var(--crema);white-space:nowrap}
+.conf.consistente{background:#DCE7D2}.conf.tendencia{background:#EEF0D8}.conf.sin{opacity:.6}
+#candado{max-width:360px;margin:16vh auto;padding:24px;text-align:center}
+#candado input{width:100%;padding:12px;border:1px solid var(--linea);border-radius:10px;font-size:16px;margin:14px 0 8px}
+</style></head>
+<body>
+<div id="candado" class="card"><h2>Panel de APRENORA</h2><p class="na">Introduce la contraseña</p>
+<input id="pw" type="password" autocomplete="current-password"><button class="btn" id="entrar">Entrar</button><p id="err" class="na"></p></div>
+<div id="app" hidden>
+<header><h1>APRENORA</h1><small id="gen"></small></header>
+<nav id="nav"></nav>
+<main>
+<section id="s-hoy"></section><section id="s-cifras"></section><section id="s-funciona"></section><section id="s-posts"></section><section id="s-publico"></section>
+</main></div>
+<script>
+const SOBRE={"s": "kIH3aJcOzEYNpezRR3vD5A==", "iv": "ESV7Quc6msy5umDu", "ct": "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", "it": 250000};
+const $=s=>document.querySelector(s), esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nd='<span class="na">no disponible</span>', n=x=>x===null||x===undefined||x===''?nd:(typeof x==='number'?x.toLocaleString('es-ES'):esc(x));
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function abrir(pw){
+  const k0=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(SOBRE.s),iterations:SOBRE.it,hash:'SHA-256'},k0,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(SOBRE.iv)},k,b64(SOBRE.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function entrar(pw,recordar){
+  try{const d=await abrir(pw); if(recordar){try{localStorage.setItem('apr_pw',pw)}catch(e){}} pintar(d)}
+  catch(e){$('#err').textContent='Contraseña incorrecta'; try{localStorage.removeItem('apr_pw')}catch(e){}}
+}
+$('#entrar').onclick=()=>entrar($('#pw').value,true); $('#pw').onkeydown=e=>{if(e.key==='Enter')entrar($('#pw').value,true)};
+try{const g=localStorage.getItem('apr_pw'); if(g) entrar(g,false)}catch(e){}
+
+const PUB={A:'Familias',B:'Parejas / primer piso',C:'Estudiantes / viven solos'}, pub=v=>PUB[v]||v;
+const SECC=[['hoy','Hoy'],['cifras','Cifras y embudo'],['funciona','Qué funciona'],['posts','Posts'],['publico','Público y comentarios']];
+function ir(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+id));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===id))}
+function pintar(d){
+  $('#candado').hidden=true; $('#app').hidden=false;
+  $('#gen').textContent='Actualizado: '+new Date(d.generado).toLocaleString('es-ES',{dateStyle:'medium',timeStyle:'short'});
+  $('#nav').innerHTML=SECC.map(([k,t])=>`<button data-s="${k}">${t}</button>`).join(''); $('#nav').onclick=e=>{if(e.target.dataset.s)ir(e.target.dataset.s)};
+  // HOY
+  const est=s=>({publicado:'publicado',borrador_enviado:'en tu bandeja',fallido:'rechazado, se reintenta',error:'error',pendiente:'pendiente'}[s]||s);
+  let h='<h2>Avisos</h2>'+(d.avisos.length?d.avisos.map(a=>`<div class="card aviso ${a.tipo}">${esc(a.texto)}</div>`).join(''):'<div class="card na">Nada pendiente.</div>');
+  h+=`<h2>Hoy · ${d.hoy.length} posts</h2>`;
+  h+=d.hoy.length?d.hoy.map((p,i)=>`<div class="card post"><div class="top"><span><span class="chip">${p.hora}</span><span class="chip">${p.formato}</span>${p.aprobado?'':'<span class="chip estado-error">lote sin aprobar</span>'}</span><small>${p.id}</small></div>
+   <p class="portada">${esc(p.portada)}</p>
+   <div><span class="chip estado-${p.instagram}">Instagram: ${est(p.instagram)}</span><span class="chip estado-${p.tiktok}">TikTok: ${est(p.tiktok)}</span></div>
+   <p class="na" style="margin:8px 0 4px">Texto para TikTok (cópialo al abrir el borrador${p.formato==='video'?'; los vídeos llegan sin texto':''}):</p>
+   <textarea id="t${i}" readonly>${esc(p.texto)}</textarea><button class="btn" onclick="copiar(${i},this)">Copiar texto</button>
+   ${p.formato==='video'?`<p class="na" style="margin:8px 0 0">🎵 Sonido: ${p.sonido?esc(p.sonido):'en el editor pulsa «Añadir sonido», elige uno en tendencia y baja su volumen al mínimo audible'}</p>`:''}</div>`).join(''):'<div class="card na">Hoy no hay posts en el calendario.</div>';
+  h+=`<p class="na">Días de contenido aprobado que quedan: ${d.dias_banco}</p>`;
+  $('#s-hoy').innerHTML=h;
+  // CIFRAS
+  const e=d.embudo, sg=d.seguidores;
+  let c='<h2>Seguidores</h2><div class="kpis">'+['tiktok','instagram'].map(p=>`<div class="card kpi"><span>${p==='tiktok'?'TikTok':'Instagram'}</span><b>${sg[p]?n(sg[p].seguidores):nd}</b><span>7 días: ${sg[p]&&sg[p].cambio_7d!==null?(sg[p].cambio_7d>=0?'+':'')+sg[p].cambio_7d:'—'}</span></div>`).join('')+'</div>';
+  const pasos=[['Vistas de los posts',e.vistas],['Visitas al perfil',e.visitas_perfil],['Visitas a la web desde redes',e.visitas_web_redes],['Guías gratis',e.guias],['Ventas del plan',e.ventas]];
+  const mx=Math.max(1,...pasos.map(p=>+p[1]||0));
+  c+='<h2>Embudo · últimos 14 días</h2><div class="card embudo">'+pasos.map(([t,v])=>`<div class="paso"><span class="lbl">${t}</span><div class="bar" style="width:${v===null?0:Math.max(1,Math.sqrt((+v||0)/mx)*100)}%"></div><b>${v===null?'—':n(v)}</b></div>`).join('')+
+     `<p class="na" style="margin-top:8px">Escala comprimida para que se vean todos los pasos. Web: TikTok ${e.visitas_web_tiktok} · Instagram ${e.visitas_web_instagram} · total tienda ${e.visitas_web_total}. Guías desde redes: ${e.guias_redes}. Ventas desde redes: ${e.ventas_redes} · ${n(e.ingresos)} €.${e.visitas_perfil_nota?' '+esc(e.visitas_perfil_nota)+'.':''}</p></div>`;
+  $('#s-cifras').innerHTML=c;
+  // QUÉ FUNCIONA
+  let f='<p class="na" style="margin-top:12px">Índice 1,0 = vistas normales de la cuenta; 2,0 = el doble. Correlación, no causa: con pocos posts, solo pistas.</p>';
+  for(const [nom,filas] of Object.entries(d.grupos)){
+    f+=`<h2>Por ${nom.toLowerCase()}</h2><div class="card tw"><table><tr><th>Red</th><th>${esc(nom)}</th><th>Posts</th><th>Índice</th><th>Guard./1000</th><th>Perfil/1000</th><th>Confianza</th></tr>`+
+      (filas.length?filas.map(r=>`<tr><td>${r.plataforma}</td><td>${esc(nom==='Público'?pub(r.valor):r.valor)}</td><td>${r.n}</td><td>${n(r.indice)}</td><td>${n(r.guardados_1000)}</td><td>${n(r.perfil_1000)}</td><td><span class="conf ${r.confianza.split(' ')[0]}">${r.confianza}</span></td></tr>`).join(''):'<tr><td colspan="7" class="na">Todavía no hay datos.</td></tr>')+'</table></div>';
+  }
+  $('#s-funciona').innerHTML=f;
+  // POSTS
+  $('#s-posts').innerHTML='<h2>Todos los posts</h2><div class="card tw"><table><tr><th>Post</th><th>Red</th><th>Fecha</th><th>Portada</th><th>Vistas</th><th>Índice</th><th>Guard.</th><th>Perfil</th></tr>'+
+    (d.posts.length?d.posts.map(p=>`<tr><td>${p.enlace?`<a href="${esc(p.enlace)}" target="_blank" rel="noopener">${p.id}</a>`:p.id}</td><td>${p.plataforma}</td><td>${p.fecha}</td><td>${esc(p.portada)}<br><small class="na">${p.formato} · ${pub(p.publico)} · ${p.gancho}</small></td><td>${n(p.vistas)}</td><td>${n(p.indice)}</td><td>${n(p.guardados)}</td><td>${n(p.visitas_perfil)}</td></tr>`).join(''):'<tr><td colspan="8" class="na">Aún no hay posts publicados con métricas.</td></tr>')+'</table></div>';
+  // PÚBLICO
+  const dm=d.demografia_instagram; let pb='<h2>Público de Instagram</h2>';
+  if(dm&&['age','gender','city'].some(k=>dm[k])){for(const [k,t] of [['age','Edad'],['gender','Género'],['city','Ciudad']]){if(!dm[k])continue;const tot=Object.values(dm[k]).reduce((a,b)=>a+b,0);pb+=`<div class="card"><b>${t}</b><table>`+Object.entries(dm[k]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([v,x])=>`<tr><td>${esc(v)}</td><td>${Math.round(100*x/tot)} %</td></tr>`).join('')+'</table></div>'}}
+  else pb+='<div class="card na">No disponible: Instagram solo da edad, género y ciudad a partir de 100 seguidores. Los de TikTok se apuntan en la plantilla de TikTok Studio.</div>';
+  pb+='<h2>Comentarios recientes</h2>'+(d.comentarios.length?'<div class="card">'+d.comentarios.slice().reverse().map(c=>`<p style="margin:6px 0"><span class="chip">${c.plataforma} · ${c.id}</span>${esc(c.texto)}</p>`).join('')+'</div>':'<div class="card na">Aún no hay comentarios.</div>');
+  $('#s-publico').innerHTML=pb;
+  ir('hoy');
+}
+function copiar(i,b){const t=document.getElementById('t'+i);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}b.textContent='Copiado ✓';setTimeout(()=>b.textContent='Copiar texto',1500)}
+</script>
+</body></html>
